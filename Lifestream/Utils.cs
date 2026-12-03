@@ -945,13 +945,17 @@ internal static unsafe partial class Utils
     public static List<World> GetVisitableWorldsFrom(World source)
     {
         var ret = new List<World>();
-        foreach(var x in ExcelWorldHelper.GetPublicWorlds(source.GetRegion()))
+        var region = source.GetRegion();
+        foreach(var x in ExcelWorldHelper.GetPublicWorlds(region))
         {
             ret.Add(x);
         }
-        foreach(var x in ExcelWorldHelper.GetPublicWorlds(ExcelWorldHelper.Region.OC))
+        if(region is ExcelWorldHelper.Region.JP or ExcelWorldHelper.Region.NA or ExcelWorldHelper.Region.EU)
         {
-            if(!ret.Contains(x)) ret.Add(x);
+            foreach(var x in ExcelWorldHelper.GetPublicWorlds(ExcelWorldHelper.Region.OC))
+            {
+                if(!ret.Contains(x)) ret.Add(x);
+            }
         }
         return ret;
     }
@@ -1510,7 +1514,7 @@ internal static unsafe partial class Utils
 
     internal static WorldDCGroupType GetDataCenter(string world)
     {
-        return Svc.Data.GetExcelSheet<World>().First(x => x.Name == world).DataCenter.Value;
+        return (ExcelWorldHelper.Get(world) ?? Svc.Data.GetExcelSheet<World>().First(x => x.Name == world)).DataCenter.Value;
     }
 
     internal static int Minutes(this int min)
@@ -1907,19 +1911,21 @@ internal static unsafe partial class Utils
         if(stringArray != null)
         {
             var numDatacenters = ExcelWorldHelper.GetVisualDataCenters(ECommons.GameHelpers.Player.CurrentWorld.Value.GetRegion(), true).Length;
+            if(TryGetAddonByName<AtkUnitBase>("WorldTravelSelect", out var addon) && IsAddonReady(addon) && addon->AtkValuesCount > 0 && addon->AtkValues[0].Type == FFXIVClientStructs.FFXIV.Component.GUI.AtkValueType.UInt && addon->AtkValues[0].UInt > 0)
+            {
+                numDatacenters = (int)addon->AtkValues[0].UInt;
+            }
             int startIndex = 2 + numDatacenters;
             //PluginLog.Debug($"numDatacenters {numDatacenters}, startIndex {startIndex}");
-            for(var i = startIndex; i < startIndex + 8; i++)
+            for(var i = startIndex; i < stringArray->Size; i++)
             {
                 var str = stringArray->StringArray[i];
-                if(str.HasValue)
-                {
-                    var worldName = MemoryHelper.ReadStringNullTerminated((nint)str.Value).Trim();
-                    if(worldName.IsNullOrEmpty()) break;
-                    ret.Add(worldName);
-                }
+                if(!str.HasValue) break;
+                var worldName = MemoryHelper.ReadStringNullTerminated((nint)str.Value).Trim();
+                if(worldName.IsNullOrEmpty()) break;
+                ret.Add(worldName);
             }
-            for(int i = 0; i < numDatacenters; i++)
+            for(int i = 0; i < numDatacenters && i < stringArray->Size; i++)
             {
                 var str = stringArray->StringArray[i];
                 if(str.HasValue)

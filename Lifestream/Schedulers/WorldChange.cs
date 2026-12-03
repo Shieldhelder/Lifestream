@@ -149,7 +149,7 @@ internal static unsafe class WorldChange
             }
             else
             {
-                if(true)
+                if(dcIndex.Count > 1)
                 {
                     var worldData = ExcelWorldHelper.Get(world);
                     if(worldData != null)

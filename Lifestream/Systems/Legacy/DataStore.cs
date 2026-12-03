@@ -116,9 +116,11 @@ public class DataStore
 
     internal (string[] worlds, string[] dcWorlds) BuildWorlds(uint dc, uint homeWorld)
     {
+        var homeRegion = World.Get(homeWorld).DataCenter.Value.Region.RowId;
+        var canTravelToOceania = homeRegion is 1 or 2 or 3;
         string[] Worlds = [.. Svc.Data.GetExcelSheet<World>().Where(x => x.DataCenter.Value.RowId == dc && x.IsPublic()).Select(x => x.Name.ToString()).Order()];
         PluginLog.Trace($"Built worlds: {Worlds.Print()}");
-        string[] DCWorlds = Svc.Data.GetExcelSheet<World>().Where(x => x.DataCenter.Value.RowId != dc && x.IsPublic() && (x.DataCenter.Value.Region.RowId == World.Get(homeWorld).DataCenter.Value.Region.RowId || x.DataCenter.Value.Region.RowId == 4)).Select(x => x.Name.ToString()).ToArray();
+        string[] DCWorlds = Svc.Data.GetExcelSheet<World>().Where(x => x.DataCenter.Value.RowId != dc && x.IsPublic() && (x.DataCenter.Value.Region.RowId == homeRegion || (canTravelToOceania && x.DataCenter.Value.Region.RowId == 4))).Select(x => x.Name.ToString()).ToArray();
         PluginLog.Trace($"Built DCworlds: {DCWorlds.Print()}");
         return (Worlds, DCWorlds);
     }
